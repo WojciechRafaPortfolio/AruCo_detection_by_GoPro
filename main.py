@@ -15,7 +15,8 @@ import metadata
 import write_to_csv
 
 # video_path = 'Fimy_do_programu/PXL_20250512_214032287.mp4'
-video_path = 'Fimy_do_programu/Krotki_film_jeden_kod.mp4'
+# video_path = 'Fimy_do_programu/Krotki_film_jeden_kod.mp4'
+video_path = 'Fimy_do_programu/NightSEt1-Hero12-LOGEnabled-GX010055.MP4'
 window_name = "Detekcja_kodow_ArUco"
 
 marker_length = 0.1  # 100 mm, aruco size
@@ -29,7 +30,8 @@ parameters = aruco.DetectorParameters()
 detector = aruco.ArucoDetector(aruco_dict, parameters)
 
 def main() -> int:
-    # metadata.read_telemetry(video_path)   // temporary comment out
+    metadata.read_telemetry(video_path)   # temporary comment out
+
     camera_pos = [0, 0, 0]
     camera_rot = [0, 0, 0]
 
@@ -70,8 +72,8 @@ def main() -> int:
 
                 detection_position[int(ids[i][0])].append((marker_world[0], marker_world[1], marker_world[2]))
 
-        resized_frame = cv2.resize(frame, (900, 500), interpolation=cv2.INTER_AREA)
-        cv2.imshow(window_name, frame)
+        resized_frame = cv2.resize(frame, (450, 250), interpolation=cv2.INTER_AREA)
+        cv2.imshow(window_name, resized_frame)
 
         if (cv2.waitKey(1) & 0xFF == ord('q') or
                 cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1):
