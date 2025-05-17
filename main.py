@@ -12,6 +12,7 @@ import numpy as np
 # import read_metadata
 import camera_transformation
 import metadata
+import write_to_csv
 
 # video_path = 'Fimy_do_programu/PXL_20250512_214032287.mp4'
 video_path = 'Fimy_do_programu/Krotki_film_jeden_kod.mp4'
@@ -64,7 +65,10 @@ def main() -> int:
 
                 print(f"Znacznik {ids[i][0]} -> Pozycja w świecie: {marker_world}")
 
-                detection_position[int(ids[i][0])] = (marker_world[0], marker_world[1], marker_world[2])
+                if int(ids[i][0]) not in detection_position:
+                    detection_position[int(ids[i][0])] = []
+
+                detection_position[int(ids[i][0])].append((marker_world[0], marker_world[1], marker_world[2]))
 
         resized_frame = cv2.resize(frame, (900, 500), interpolation=cv2.INTER_AREA)
         cv2.imshow(window_name, frame)
@@ -85,6 +89,8 @@ def main() -> int:
         print("Element ", key)
         print("Średnia ", np.mean(value, axis=0))
         print("Mediana ", np.median(value, axis=0), "\n\n")
+
+    write_to_csv.create_csv(detection_position_array)
 
     return 0
 
