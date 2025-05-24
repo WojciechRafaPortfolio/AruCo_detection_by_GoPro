@@ -3,6 +3,7 @@ gpmf
 ffmpeg-python
 pandas
 telemetry-parser
+openpyxl
 
 # należy zainstalować ffmpeg
 # wg chat gpt:
