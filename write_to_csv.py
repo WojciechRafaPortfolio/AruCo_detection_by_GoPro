@@ -5,7 +5,7 @@ import numpy as np
 
 def create_csv(data: Dict):
     # file_name = input("Podaj nazwę pliku CSV: ").strip()
-    file_name = "csv_resul"
+    file_name = "csv_result"
 
     with open(("outcome/" + file_name + ".csv"),
               mode='w', newline='', encoding='utf-8') as file:

@@ -16,7 +16,11 @@ import write_to_csv
 
 # video_path = 'Fimy_do_programu/PXL_20250512_214032287.mp4'
 # video_path = 'Fimy_do_programu/Krotki_film_jeden_kod.mp4'
-video_path = 'Fimy_do_programu/NightSEt1-Hero12-LOGEnabled-GX010055.MP4'
+# video_path = 'big_files/NightSEt1-Hero12-LOGEnabled-GX010055.MP4'
+# video_path = 'big_files/NightSet1-Hero12-GX010014.MP4'
+# video_path = 'big_files/100GOPRO/GX010001.MP4'
+video_path = 'big_files/100GOPRO/GX010018.MP4'
+# video_path = 'Fimy_do_programu/GX010010.MP4'
 window_name = "Detekcja_kodow_ArUco"
 
 marker_length = 0.1  # 100 mm, aruco size
@@ -30,7 +34,7 @@ parameters = aruco.DetectorParameters()
 detector = aruco.ArucoDetector(aruco_dict, parameters)
 
 def main() -> int:
-    metadata.read_telemetry(video_path)   # temporary comment out
+    # metadata.read_telemetry(video_path)   # temporary comment out
 
     camera_pos = [0, 0, 0]
     camera_rot = [0, 0, 0]

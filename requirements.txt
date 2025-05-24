@@ -1,0 +1,15 @@
+opencv-python
+gpmf
+ffmpeg-python
+pandas
+telemetry-parser
+
+# należy zainstalować ffmpeg
+# wg chat gpt:
+# linux (testowane):
+# sudo apt update
+# sudo apt install ffmpeg
+# windows (nie testowane):
+# https://ffmpeg.org/download.html
+# testowanie proawidłowści zainstalowania (dla windowsa)
+# ffprobe -version
