@@ -8,8 +8,10 @@ import numpy as np
 import camera_transformation
 import metadata
 import write_to_csv
+import os
 
-video_path = 'big_files/100GOPRO/GX010018.MP4'
+# video_path = 'big_files/100GOPRO/GX010018.MP4'
+video_path = 'Fimy_do_programu/GX010010.MP4'
 window_name = "Detekcja_kodow_ArUco"
 
 marker_length = 0.1  # 100 mm, aruco size
@@ -23,6 +25,10 @@ parameters = aruco.DetectorParameters()
 detector = aruco.ArucoDetector(aruco_dict, parameters)
 
 def main() -> int:
+    is_video_file_exist = os.path.exists(video_path)
+    if not is_video_file_exist:
+        raise FileNotFoundError(f"Plik {video_path} nie istnieje. Sprawdź ścieżkę.")
+
     rotation, GPS_latitude, GPS_longitude, GPS_height = metadata.read_telemetry(video_path)
 
     camera_pos = [0, 0, 0]
