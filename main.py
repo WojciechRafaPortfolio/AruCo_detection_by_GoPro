@@ -9,8 +9,12 @@ import camera_transformation
 import metadata
 import write_to_csv
 
-video_path = 'big_files/100GOPRO/GX010018.MP4'
+import warnings
+
+# video_path = 'big_files/100GOPRO/GX010018.MP4'
+video_path = 'big_files/100GOPRO/GX010010.MP4'
 window_name = "Detekcja_kodow_ArUco"
+camera_name = "GoPro_11Black"
 
 marker_length = 0.1  # 100 mm, aruco size
 
@@ -21,6 +25,16 @@ aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
 parameters = aruco.DetectorParameters()
 
 detector = aruco.ArucoDetector(aruco_dict, parameters)
+
+# required by
+marker_half = marker_length / 2
+aruco_object_points = np.array([
+    [-marker_half,  marker_half, 0],
+    [ marker_half,  marker_half, 0],
+    [ marker_half, -marker_half, 0],
+    [-marker_half, -marker_half, 0]
+], dtype=np.float32)
+
 
 def main() -> int:
     rotation, GPS_latitude, GPS_longitude, GPS_height = metadata.read_telemetry(video_path)
@@ -36,10 +50,17 @@ def main() -> int:
         raise Exception('Cannot open video file')
         exit()
 
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+
+    frame_counter = 0
+
     while True:
         ret, frame = cap.read()
         if not ret:
             break  # Koniec filmu
+
+        frame_counter += 1
 
         # Arucu detecion
         corners, ids, rejected = detector.detectMarkers(frame)
@@ -48,12 +69,15 @@ def main() -> int:
             # Draw detected
             aruco.drawDetectedMarkers(frame, corners, ids)
 
-            rvecs, tvecs, _ = cv2.aruco.estimatePoseSingleMarkers(corners, marker_length,
-                                                                       camera_transformation.camera_matrix,
-                                                                       camera_transformation.dist_coeffs)
             for i in range(len(ids)):
-                rvec = rvecs[i][0]
-                tvec = tvecs[i][0]
+                img_points = corners[i][0].astype(np.float32)
+                success_solve_PNP, rvec, tvec = cv2.solvePnP(aruco_object_points,
+                                                             img_points,
+                                                             camera_transformation.camera_matrix,
+                                                             camera_transformation.dist_coeffs)
+                if not success_solve_PNP:
+                    warnings.warn("solvePnP failed in frame {}, {} s".format(frame_counter, frame_counter / fps))
+                    continue
 
                 # Transformation to world parameter
                 marker_world = camera_transformation.transform_to_world(camera_pos, camera_rot, rvec, tvec)

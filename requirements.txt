@@ -2,7 +2,7 @@ opencv-python
 gpmf
 ffmpeg-python
 pandas
-telemetry-parser
+telemetry-parser    # it dosn't work with python 3.13, 3.12 is required
 openpyxl
 
 # należy zainstalować ffmpeg
