@@ -13,17 +13,21 @@ import os
 import warnings
 import pandas as pd
 
-# video_path = 'big_files/100GOPRO/GX010018.MP4'
-# video_path = 'Fimy_do_programu/GX010010.MP4'
-video_path = 'big_files/100GOPRO/GX010010.MP4'
-camera_name = "GoPro_11Black"
-window_name = "Detekcja_kodow_ArUco"
+from camera_transformation import CameraInternalParameters
 
-marker_length = 0.1  # 100 mm, aruco size
+# video_path = 'big_files/100GOPRO/GX010018.MP4'
+video_path = 'big_files/100GOPRO/GX010010.MP4'
+# video_path = 'big_files/100GOPRO/GX010027.MP4'
+camera_name = "GoPro_11Black"
+
+marker_length = 100  # 100 mm, aruco size
 
 window_name = "Detekcja_kodow_ArUco"
 is_window_shown = True
 window_size = (900, 500)
+
+is_drone_position_log = True
+drone_position_log_frequency_s = 0.5
 
 # ArUco dictionary type
 aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
@@ -50,10 +54,14 @@ def main() -> int:
 
     data_file_df = pd.read_csv("config.csv", index_col=0)
     data_limit_df = pd.read_csv("Data_limits.csv", index_col=0)
+    cam_inter_param = CameraInternalParameters(camera_name)
 
     rotation, GPS_latitude, GPS_longitude, GPS_height = metadata.read_telemetry(video_path, data_limit_df)
 
     detection_position: Dict[int, List[Tuple[float, float, float], float, float]] = {}
+
+    last_pos_log_time = 0
+    camera_pos_log_dict: Dict[float, Tuple[float, float]] = dict()
 
     cap = cv2.VideoCapture(video_path)
 
@@ -61,7 +69,7 @@ def main() -> int:
         raise Exception('Cannot open video file')
 
     fps = cap.get(cv2.CAP_PROP_FPS)
-    frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    # frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
     coordinates_gps_manager =  camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
 
@@ -74,6 +82,14 @@ def main() -> int:
         frame_counter += 1
         actual_time = frame_counter / fps
 
+        camera_coordinats = (GPS_latitude.get_interpolation_to_time(actual_time)[1],
+                             GPS_longitude.get_interpolation_to_time(actual_time)[1])
+
+        if is_drone_position_log and (actual_time - last_pos_log_time) > drone_position_log_frequency_s:
+            last_pos_log_time = actual_time
+            camera_pos_log_dict[actual_time] = camera_coordinats
+
+
         # Arucu detecion
         corners, ids, rejected = detector.detectMarkers(frame)
 
@@ -81,22 +97,25 @@ def main() -> int:
             # Draw detected
             aruco.drawDetectedMarkers(frame, corners, ids)
 
+            # to_remove_latitude = GPS_latitude.get_interpolation_to_time(actual_time)[1]
+            # to_remove_longtitude = GPS_longitude.get_interpolation_to_time(actual_time)[1]
             camera_pos_x_y = coordinates_gps_manager.coordinates_to_cartesian_mm(
-                    GPS_latitude.get_interpolation_to_time(actual_time)[1],
-                    GPS_longitude.get_interpolation_to_time(actual_time)[1]
+                camera_coordinats[0], camera_coordinats[1]
             )
+
             # lenght in mm
             camera_pos = (camera_pos_x_y[0], camera_pos_x_y[1], GPS_height.get_interpolation_to_time(actual_time)[1] * 1000)
 
             camera_rot = metadata.get_closed_rotation(actual_time, rotation)
 
 
+
             for i in range(len(ids)):
                 img_points = corners[i][0].astype(np.float32)
                 success_solve_PNP, rvec, tvec = cv2.solvePnP(aruco_object_points,
                                                              img_points,
-                                                             camera_transformation.camera_matrix,
-                                                             camera_transformation.dist_coeffs)
+                                                             cam_inter_param.camera_matrix,
+                                                             cam_inter_param.dist_coeffs)
                 if not success_solve_PNP:
                     warnings.warn("solvePnP failed in frame {}, {} s".format(frame_counter, actual_time))
                     continue
@@ -105,6 +124,8 @@ def main() -> int:
                 marker_world = camera_transformation.transform_to_world(camera_pos, camera_rot, rvec, tvec)
                 aruco_coordinates = coordinates_gps_manager.cartesian_mm_to_coordinates(
                     marker_world[0], marker_world[1])
+
+                print("Różnica w pozycji: ", marker_world[0] - camera_pos[0], marker_world[1] - camera_pos[1], marker_world[2] - camera_pos[2], " mm")
 
                 print(f"Znacznik {ids[i][0]} -> Pozycja w świecie : {marker_world[0] / 1000} m {marker_world[1] / 1000} m {marker_world[2]/1000} m, koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°")
 
@@ -138,7 +159,8 @@ def main() -> int:
         print("Średnia ", np.mean(value, axis=0))
         print("Mediana ", np.median(value, axis=0), "\n\n")
 
-    write_to_csv.create_csv(detection_position_array)
+    write_to_csv.create_csv_of_aruco_pos(detection_position_array, video_path)
+    write_to_csv.create_csv_of_camera_pos(camera_pos_log_dict, video_path)
 
     return 0
 

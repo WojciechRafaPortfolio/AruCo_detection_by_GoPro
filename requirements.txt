@@ -1,16 +1,7 @@
-opencv-python
+opencv-python~=4.11.0.86
 gpmf
-ffmpeg-python
-pandas
+pandas~=2.2.3
 telemetry-parser    # it dosn't work with python 3.13, 3.12 is required
 openpyxl
-
-# należy zainstalować ffmpeg
-# wg chat gpt:
-# linux (testowane):
-# sudo apt update
-# sudo apt install ffmpeg
-# windows (nie testowane):
-# https://ffmpeg.org/download.html
-# testowanie proawidłowści zainstalowania (dla windowsa)
-# ffprobe -version
+numpy
+folium  # needed to create maps

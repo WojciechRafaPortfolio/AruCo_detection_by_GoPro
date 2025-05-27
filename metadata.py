@@ -65,6 +65,9 @@ class InterpolatedData:
                 interpolated_data = self.output_data_list[idx - 1][1] + data_diff * interpolation_ratio
 
                 return True, interpolated_data
+        max_end_time = 1.0 # if diff on the end of movie be less than that, it will not be acknowledge as error
+        if time_diff < max_end_time:
+            return True, self.output_data_list[-1][1]
 
         raise Exception("function get_interpolation_to_time didn't found the closest time")
 
