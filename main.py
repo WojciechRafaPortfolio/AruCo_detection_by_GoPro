@@ -10,13 +10,17 @@ import metadata
 import write_to_csv
 
 import warnings
+import pandas as pd
 
 # video_path = 'big_files/100GOPRO/GX010018.MP4'
 video_path = 'big_files/100GOPRO/GX010010.MP4'
-window_name = "Detekcja_kodow_ArUco"
 camera_name = "GoPro_11Black"
 
 marker_length = 0.1  # 100 mm, aruco size
+
+window_name = "Detekcja_kodow_ArUco"
+is_window_shown = True
+window_size = (900, 500)
 
 # ArUco dictionary type
 aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
@@ -37,30 +41,34 @@ aruco_object_points = np.array([
 
 
 def main() -> int:
-    rotation, GPS_latitude, GPS_longitude, GPS_height = metadata.read_telemetry(video_path)
+    data_file_df = pd.read_csv("config.csv", index_col=0)
+    data_limit_df = pd.read_csv("Data_limits.csv", index_col=0)
 
-    camera_pos = [0, 0, 0]
-    camera_rot = [0, 0, 0]
+    rotation, GPS_latitude, GPS_longitude, GPS_height = metadata.read_telemetry(video_path, data_limit_df)
 
-    detection_position: Dict[int, List[Tuple[float, float, float]]] = {}
+    # camera_pos = [0, 0, 0]
+    # camera_rot = [0, 0, 0]
+
+    detection_position: Dict[int, List[Tuple[float, float, float], float, float]] = {}
 
     cap = cv2.VideoCapture(video_path)
 
     if not cap.isOpened():
         raise Exception('Cannot open video file')
-        exit()
 
     fps = cap.get(cv2.CAP_PROP_FPS)
     frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
-    frame_counter = 0
+    coordinates_gps_manager =  camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
 
+    frame_counter = 0
     while True:
         ret, frame = cap.read()
         if not ret:
             break  # Koniec filmu
 
         frame_counter += 1
+        actual_time = frame_counter / fps
 
         # Arucu detecion
         corners, ids, rejected = detector.detectMarkers(frame)
@@ -69,6 +77,16 @@ def main() -> int:
             # Draw detected
             aruco.drawDetectedMarkers(frame, corners, ids)
 
+            camera_pos_x_y = coordinates_gps_manager.coordinates_to_cartesian_mm(
+                    GPS_latitude.get_interpolation_to_time(actual_time)[1],
+                    GPS_longitude.get_interpolation_to_time(actual_time)[1]
+            )
+            # lenght in mm
+            camera_pos = (camera_pos_x_y[0], camera_pos_x_y[1], GPS_height.get_interpolation_to_time(actual_time)[1] * 1000)
+
+            camera_rot = metadata.get_closed_rotation(actual_time, rotation)
+
+
             for i in range(len(ids)):
                 img_points = corners[i][0].astype(np.float32)
                 success_solve_PNP, rvec, tvec = cv2.solvePnP(aruco_object_points,
@@ -76,21 +94,28 @@ def main() -> int:
                                                              camera_transformation.camera_matrix,
                                                              camera_transformation.dist_coeffs)
                 if not success_solve_PNP:
-                    warnings.warn("solvePnP failed in frame {}, {} s".format(frame_counter, frame_counter / fps))
+                    warnings.warn("solvePnP failed in frame {}, {} s".format(frame_counter, actual_time))
                     continue
 
                 # Transformation to world parameter
                 marker_world = camera_transformation.transform_to_world(camera_pos, camera_rot, rvec, tvec)
+                aruco_coordinates = coordinates_gps_manager.cartesian_mm_to_coordinates(
+                    marker_world[0], marker_world[1])
 
-                print(f"Znacznik {ids[i][0]} -> Pozycja w świecie: {marker_world}")
+                print(f"Znacznik {ids[i][0]} -> Pozycja w świecie : {marker_world[0] / 1000} m {marker_world[1] / 1000} m {marker_world[2]/1000} m, koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°")
 
                 if int(ids[i][0]) not in detection_position:
                     detection_position[int(ids[i][0])] = []
 
-                detection_position[int(ids[i][0])].append((marker_world[0], marker_world[1], marker_world[2]))
+                detection_position[int(ids[i][0])].append((marker_world[0],
+                                                           marker_world[1],
+                                                           marker_world[2],
+                                                           aruco_coordinates[0],
+                                                           aruco_coordinates[1]))
 
-        resized_frame = cv2.resize(frame, (450, 250), interpolation=cv2.INTER_AREA)
-        cv2.imshow(window_name, resized_frame)
+        if is_window_shown:
+            resized_frame = cv2.resize(frame, window_size, interpolation=cv2.INTER_AREA)
+            cv2.imshow(window_name, resized_frame)
 
         if (cv2.waitKey(1) & 0xFF == ord('q') or
                 cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1):
