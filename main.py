@@ -15,9 +15,11 @@ import pandas as pd
 
 from camera_transformation import CameraInternalParameters
 
+import time
+
 # video_path = 'big_files/100GOPRO/GX010018.MP4'
-# video_path = 'big_files/100GOPRO/GX010010.MP4'
-video_path = 'big_files/100GOPRO/GX010030.MP4'
+video_path = 'big_files/100GOPRO/GX010010.MP4'
+# video_path = 'big_files/100GOPRO/GX010030.MP4'
 camera_name = "GoPro_11Black"
 
 marker_length = 100  # 100 mm, aruco size
@@ -73,6 +75,11 @@ def main() -> int:
 
     coordinates_gps_manager =  camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
 
+    main_loop_start_time = time.perf_counter()
+    detect_markers_time = 0
+    solve_pnp_time = 0
+    window_display_time = 0
+
     frame_counter = 0
     while True:
         ret, frame = cap.read()
@@ -89,14 +96,13 @@ def main() -> int:
             last_pos_log_time = actual_time
             camera_pos_log_dict[actual_time] = camera_coordinats
 
-
         # Arucu detecion
+        detect_markers_begin = time.perf_counter()
         corners, ids, rejected = detector.detectMarkers(frame)
+        detect_markers_end = time.perf_counter()
+        detect_markers_time += detect_markers_end - detect_markers_begin
 
         if ids is not None:
-            # Draw detected
-            aruco.drawDetectedMarkers(frame, corners, ids)
-
             # to_remove_latitude = GPS_latitude.get_interpolation_to_time(actual_time)[1]
             # to_remove_longtitude = GPS_longitude.get_interpolation_to_time(actual_time)[1]
             camera_pos_x_y = coordinates_gps_manager.coordinates_to_cartesian_mm(
@@ -105,17 +111,18 @@ def main() -> int:
 
             # lenght in mm
             camera_pos = (camera_pos_x_y[0], camera_pos_x_y[1], GPS_height.get_interpolation_to_time(actual_time)[1] * 1000)
-
             camera_rot = metadata.get_closed_rotation(actual_time, rotation)
-
-
 
             for i in range(len(ids)):
                 img_points = corners[i][0].astype(np.float32)
+                solve_pnp_begin = time.perf_counter()
                 success_solve_PNP, rvec, tvec = cv2.solvePnP(aruco_object_points,
                                                              img_points,
                                                              cam_inter_param.camera_matrix,
                                                              cam_inter_param.dist_coeffs)
+                solve_pnp_end = time.perf_counter()
+                solve_pnp_time += solve_pnp_end - solve_pnp_begin
+
                 if not success_solve_PNP:
                     warnings.warn("solvePnP failed in frame {}, {} s".format(frame_counter, actual_time))
                     continue
@@ -137,14 +144,28 @@ def main() -> int:
                                                            marker_world[2],
                                                            aruco_coordinates[0],
                                                            aruco_coordinates[1]))
-
+        window_display_begin = time.perf_counter()
         if is_window_shown:
+            # Draw detected
+            aruco.drawDetectedMarkers(frame, corners, ids)
+
             resized_frame = cv2.resize(frame, window_size, interpolation=cv2.INTER_AREA)
             cv2.imshow(window_name, resized_frame)
 
-        if (cv2.waitKey(1) & 0xFF == ord('q') or
-                cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1):
-            break
+            if (cv2.waitKey(1) & 0xFF == ord('q') or
+                    cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1):
+                break
+
+        window_display_end = time.perf_counter()
+        window_display_time += window_display_end - window_display_begin
+
+    main_loop_stop_time = time.perf_counter()
+    main_loop_time = main_loop_stop_time - main_loop_start_time
+
+    print("cała pętla - {}, detect_markers {}, solvePNP {}, window {}".format(main_loop_time, detect_markers_time, solve_pnp_time, window_display_time))
+    print("detect_markers {} %, solvePNP {} %, window {} %".format(100 * detect_markers_time / main_loop_time,
+                                                      100 * solve_pnp_time / main_loop_time,
+                                                      100 * window_display_time / main_loop_time))
 
     cap.release()
     cv2.destroyAllWindows()
