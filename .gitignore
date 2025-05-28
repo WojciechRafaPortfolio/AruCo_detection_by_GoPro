@@ -178,3 +178,10 @@ pyrightconfig.json
 # Custom gitignore
 
 big_files/*
+!big_files/.gitkeep
+
+outcome_archive/*
+!outcome_archive/.gitkeep
+
+maps_output/*
+!maps_output/.gitkeep
