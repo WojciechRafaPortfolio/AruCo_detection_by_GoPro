@@ -16,8 +16,8 @@ import pandas as pd
 from camera_transformation import CameraInternalParameters
 
 # video_path = 'big_files/100GOPRO/GX010018.MP4'
-video_path = 'big_files/100GOPRO/GX010010.MP4'
-# video_path = 'big_files/100GOPRO/GX010027.MP4'
+# video_path = 'big_files/100GOPRO/GX010010.MP4'
+video_path = 'big_files/100GOPRO/GX010030.MP4'
 camera_name = "GoPro_11Black"
 
 marker_length = 100  # 100 mm, aruco size

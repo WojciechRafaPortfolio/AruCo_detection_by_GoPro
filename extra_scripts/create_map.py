@@ -1,6 +1,10 @@
+import webbrowser
+from datetime import datetime
 
 import pandas as pd
 import folium
+import os
+import subprocess
 
 # TODO, allow file to get name of source file as argument
 
@@ -8,36 +12,52 @@ import folium
 df_camera_pos = pd.read_csv('../outcome/camera_pos.csv')
 df_aruco_pos = pd.read_csv('../outcome/aruco_pos_result.csv')
 
+lat_cam_name = "Szer. geo."
+lon_cam_name = "Dl. geo."
+
+lat_aruco_name = "Mediana szer. geo."
+lon_aruco_name = "Mediana dl. geo."
+
+is_map_displayed = True
+
 # Combine data for map center calculation
-all_coords = pd.concat([df_camera_pos[["Szer. geo.","Dl. geo."]], df_aruco_pos[['Mediana szer. geo.', 'Mediana dl. geo.']]])
-center = [all_coords['lat'].mean(), all_coords['lon'].mean()]
+all_coords = pd.concat([df_camera_pos[[lat_cam_name, lon_cam_name]], df_aruco_pos[[lat_aruco_name, lon_aruco_name]]])
+center = [df_camera_pos[lat_cam_name].mean(), df_camera_pos[lon_cam_name].mean()]
 
 # Create the map
 map_obj = folium.Map(location=center, zoom_start=6)
 
 # Create feature groups
-group_a = folium.FeatureGroup(name='Group A (blue)').add_to(map_obj)
-group_b = folium.FeatureGroup(name='Group B (red)').add_to(map_obj)
+camera_pos_points = folium.FeatureGroup(name='camaera pos').add_to(map_obj)
+aruco_po_points = folium.FeatureGroup(name='aruco pos').add_to(map_obj)
 
-# Add markers from Group A
 for _, row in df_camera_pos.iterrows():
     folium.Marker(
-        location=[row['lat'], row['lon']],
-        popup=row.get('nazwa', ''),
+        location=[row[lat_cam_name], row[lon_cam_name]],
+        popup=row.get('Czas', ''),
         icon=folium.Icon(color='blue', icon='info-sign')
-    ).add_to(group_a)
+    ).add_to(camera_pos_points)
 
-# Add markers from Group B
 for _, row in df_aruco_pos.iterrows():
     folium.Marker(
-        location=[row['lat'], row['lon']],
-        popup=row.get('nazwa', ''),
+        location=[row[lat_aruco_name], row[lon_aruco_name]],
+        popup=row.get('ArUco nr', ''),
         icon=folium.Icon(color='red', icon='info-sign')
-    ).add_to(group_b)
+    ).add_to(aruco_po_points)
 
 # Add layer control to toggle groups
 folium.LayerControl().add_to(map_obj)
 
 # Save to HTML
-map_obj.save('map_groups.html')
+out_file_name = '../maps_output/map_' + datetime.now().strftime('_%Y-%m-%d_%H-%M') + ".html"
+map_obj.save(out_file_name)
 print("The grouped map has been saved as 'map_groups.html'")
+
+if is_map_displayed:
+    try: # should work on Windows
+        os.startfile(out_file_name)
+    except AttributeError:
+        try: # should work on MacOS and most linux versions
+            subprocess.call(['open', out_file_name])
+        except:
+            print('Could not open URL')

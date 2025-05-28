@@ -1,6 +1,5 @@
 import telemetry_parser
 from typing import Dict, List, Tuple
-import pandas as pd
 from camera_transformation import quaternion_to_euler
 
 class InterpolatedData:
@@ -45,6 +44,9 @@ class InterpolatedData:
 
         self.output_key_list = list(self.output_data_dict.keys())
         self.output_data_list = list(self.output_data_dict.values())
+
+        if self.first_ok_data_it == -1:
+            raise Exception('none of data of {} in range, range - min: {}, max {}'.format(name, self.range_min, self.range_max))
 
     def get_interpolation_to_time(self, verified_time: float) -> Tuple[bool, float]:
         if verified_time < self.first_ok_data_time or verified_time > self.last_ok_data_time:

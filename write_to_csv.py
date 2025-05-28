@@ -1,10 +1,11 @@
 import csv
+import os
 from typing import Dict, Tuple
 import numpy as np
 import shutil
 from datetime import datetime
 
-def create_csv_of_aruco_pos(data: Dict, file_path: str):
+def create_csv_of_aruco_pos(data: Dict, source_video_path: str):
     # file_name = input("Podaj nazwę pliku CSV: ").strip()
     file_name = "aruco_pos_result"
 
@@ -15,7 +16,7 @@ def create_csv_of_aruco_pos(data: Dict, file_path: str):
 
         writer.writerow(["ArUco nr",
                          "Srednia x", "Srednia y", "Srednia z", "Srednia szer. geo.", "Srednia dl. geo.",
-                         "Mediana x", "Mediana y", "Mediana z", "Mediana szer. geo.", "Mediana dl. geo."
+                         "Mediana x", "Mediana y", "Mediana z", "Mediana szer. geo.", "Mediana dl. geo.",
                          "Ilość detekcji"])
 
         for key, value in data.items():
@@ -27,10 +28,12 @@ def create_csv_of_aruco_pos(data: Dict, file_path: str):
                              value.shape[0]])
 
         print("Dane zostaly zapisane do pliku CSV: ", file_name + ".csv")
-    outcome_path_archive = "outcome_archive/" + file_name + "_" + file_path + datetime.now().strftime('_%Y-%m-%d_%H-%M') +".csv"
+
+    source_video_name = os.path.splitext(os.path.basename(source_video_path))[0]
+    outcome_path_archive = "outcome_archive/" + file_name + "_" + source_video_name + datetime.now().strftime('_%Y-%m-%d_%H-%M') +".csv"
     shutil.copy2(outcome_path, outcome_path_archive)
 
-def create_csv_of_camera_pos(camera_pod: Dict[float, Tuple[float, float]], file_path: str):
+def create_csv_of_camera_pos(camera_pod: Dict[float, Tuple[float, float]], source_video_path: str):
     file_name = "camera_pos"
 
     outcome_path = "outcome/" + file_name + ".csv"
@@ -44,5 +47,6 @@ def create_csv_of_camera_pos(camera_pod: Dict[float, Tuple[float, float]], file_
             (latitude, longitude) = value_position
             writer.writerow([key_time, latitude, longitude])
 
-    outcome_path_archive = "outcome_archive/" + file_name + "_" + file_path + datetime.now().strftime('_%Y-%m-%d_%H-%M') +".csv"
+    source_video_name = os.path.splitext(os.path.basename(source_video_path))[0]
+    outcome_path_archive = "outcome_archive/" + file_name + source_video_name + "_" + datetime.now().strftime('_%Y-%m-%d_%H-%M') +".csv"
     shutil.copy2(outcome_path, outcome_path_archive)
