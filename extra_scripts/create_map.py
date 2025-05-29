@@ -54,10 +54,13 @@ map_obj.save(out_file_name)
 print("The grouped map has been saved as 'map_groups.html'")
 
 if is_map_displayed:
-    try: # should work on Windows
+    try:  # Windows
         os.startfile(out_file_name)
     except AttributeError:
-        try: # should work on linux versions
-            subprocess.call(['xdg-open', out_file_name])
+        try:  # macOS
+            subprocess.call(['open', out_file_name])
         except:
-            print('Could not open URL')
+            try:  # Linux (np. Fedora)
+                subprocess.call(['xdg-open', out_file_name])
+            except:
+                print('Could not open file.')

@@ -17,16 +17,21 @@ from camera_transformation import CameraInternalParameters
 
 import time
 
+from progress_bar import ProgressBar
+
 # video_path = 'big_files/100GOPRO/GX010018.MP4'
-video_path = 'big_files/100GOPRO/GX010010.MP4'
+# video_path = 'big_files/100GOPRO/GX010010.MP4'
 # video_path = 'big_files/100GOPRO/GX010030.MP4'
+video_path = 'big_files/100GOPRO/GX010031.MP4'
 camera_name = "GoPro_11Black"
 
 marker_length = 100  # 100 mm, aruco size
 
 window_name = "Detekcja_kodow_ArUco"
-is_window_shown = True
+is_window_shown = False
 window_size = (900, 500)
+
+is_progress_bar_shown = True
 
 is_drone_position_log = True
 drone_position_log_frequency_s = 0.5
@@ -71,7 +76,7 @@ def main() -> int:
         raise Exception('Cannot open video file')
 
     fps = cap.get(cv2.CAP_PROP_FPS)
-    # frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    all_frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
     coordinates_gps_manager =  camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
 
@@ -79,6 +84,9 @@ def main() -> int:
     detect_markers_time = 0
     solve_pnp_time = 0
     window_display_time = 0
+    progress_bar_time = 0
+
+    progress_bar = ProgressBar()
 
     frame_counter = 0
     while True:
@@ -89,13 +97,19 @@ def main() -> int:
         frame_counter += 1
         actual_time = frame_counter / fps
 
+        if is_progress_bar_shown:
+            progress_bar_begin = time.perf_counter()
+            progress_bar.update(frame_counter/ all_frame_count)
+            progress_bar.show('Main loop')
+            progress_bar_end = time.perf_counter()
+            progress_bar_time += progress_bar_end - progress_bar_begin
+
         camera_coordinats = (GPS_longitude.get_interpolation_to_time(actual_time)[1],
                              GPS_latitude.get_interpolation_to_time(actual_time)[1])
 
         if is_drone_position_log and (actual_time - last_pos_log_time) > drone_position_log_frequency_s:
             last_pos_log_time = actual_time
             camera_pos_log_dict[actual_time] = camera_coordinats
-
 
         # Arucu detecion
         detect_markers_begin = time.perf_counter()
@@ -166,10 +180,15 @@ def main() -> int:
     main_loop_stop_time = time.perf_counter()
     main_loop_time = main_loop_stop_time - main_loop_start_time
 
-    print("cała pętla - {}, detect_markers {}, solvePNP {}, window {}".format(main_loop_time, detect_markers_time, solve_pnp_time, window_display_time))
-    print("detect_markers {} %, solvePNP {} %, window {} %".format(100 * detect_markers_time / main_loop_time,
+    print("cała pętla - {}, detect_markers {}, solvePNP {}, window {}, progress_bar {}".format(main_loop_time,
+                                                                                              detect_markers_time,
+                                                                                              solve_pnp_time,
+                                                                                              window_display_time,
+                                                                                              progress_bar))
+    print("detect_markers {} %, solvePNP {} %, window {} %, progress_bar {} %".format(100 * detect_markers_time / main_loop_time,
                                                       100 * solve_pnp_time / main_loop_time,
-                                                      100 * window_display_time / main_loop_time))
+                                                      100 * window_display_time / main_loop_time,
+                                                      100 * progress_bar_time / main_loop_stop_time))
 
     cap.release()
     cv2.destroyAllWindows()
