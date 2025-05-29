@@ -57,6 +57,8 @@ def main() -> int:
         raise Exception('Cannot open video file')
 
     fps = cap.get(cv2.CAP_PROP_FPS)
+    all_frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+
     coordinates_gps_manager = camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
 
     main_loop_start_time = time.perf_counter()
@@ -75,6 +77,9 @@ def main() -> int:
 
         frame_counter += 1
         actual_time = frame_counter / fps
+
+        main_pb.update(frame_counter / all_frame_count)
+        main_pb.show('Main loop')
 
         pending_frames.append(frame)
         pending_times.append(actual_time)
