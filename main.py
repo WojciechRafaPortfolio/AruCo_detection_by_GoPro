@@ -37,6 +37,8 @@ is_progress_bar_shown = True
 is_drone_position_log = True
 drone_position_log_frequency_s = 0.5
 
+parallel_aruco_frames_batch = 120
+
 # ArUco dictionary type
 aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
 
@@ -90,24 +92,47 @@ def main() -> int:
     cap = cv2.VideoCapture(video_path)
     frame_idx = 0
 
-    pb_read_file = ProgressBar(bg_color=(250, 0, 0))
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-        all_frames.append(frame)
-        frame_indices.append(frame_idx)
-        frame_idx += 1
+    # pb_read_file = ProgressBar(bg_color=(250, 0, 0))
+    # while True:
+    #     ret, frame = cap.read()
+    #     if not ret:
+    #         break
+    #     all_frames.append(frame)
+    #     frame_indices.append(frame_idx)
+    #     frame_idx += 1
+    #
+    #     pb_read_file.update(frame_idx / all_frame_count)
+    #     pb_read_file.show('Process 1 - read file')
+    #
+    # cap.release()
 
-        pb_read_file.update(frame_idx / all_frame_count)
-        pb_read_file.show('Process 1 - read file')
+    pb_read_file = ProgressBar(bg_color=(250, 0, 0))
+
+    detection_results_all = {}
+
+    loop_itr = 0
+    while True:
+        is_last = False
+        frames_batch = []
+        for i in range(parallel_aruco_frames_batch):
+            ret, frame = cap.read()
+            if not ret:
+                is_last = True
+                break
+            frames_batch.append(frame)
+
+        # Arucu detecion
+        detection_results_all.update(run_parallel_aruco_detection(frames_batch, detector))
+
+        pb_read_file.update(loop_itr * parallel_aruco_frames_batch / all_frame_count)
+        pb_read_file.show('Process 1 - parallel aruco')
+
+        if is_last:
+            break
 
     cap.release()
 
     coordinates_gps_manager =  camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
-
-    # Arucu detecion
-    detection_results = run_parallel_aruco_detection(all_frames, detector)
 
     progress_bar = ProgressBar()
 
@@ -132,7 +157,7 @@ def main() -> int:
             camera_pos_log_dict[actual_time] = camera_coordinats
 
         # Arucu detecion read
-        corners, ids = detection_results.get(frame_counter, (None, None))
+        corners, ids = detection_results_all.get(frame_counter, (None, None))
 
         if ids is not None:
             # Draw detected

@@ -19,7 +19,7 @@ def run_parallel_aruco_detection(
 
     print("Rozpoczynanie wielowątkowej detekcji ArUco...")
 
-    pb_parallel_aruco = progress_bar.ProgressBar(bg_color=(250, 250, 0))
+    # pb_parallel_aruco = progress_bar.ProgressBar(bg_color=(250, 250, 0))
 
     with ThreadPoolExecutor() as executor:
         futures = [executor.submit(detect_aruco_in_frame, idx, frame, detector)
@@ -28,9 +28,9 @@ def run_parallel_aruco_detection(
             idx, corners, ids = future.result()
             detection_results[idx] = (corners, ids)
 
-            if is_progres_bar:
-                pb_parallel_aruco.update(i / len(futures))
-                pb_parallel_aruco.show('Process 2 - aruco_detection')
+            # if is_progres_bar:
+            #     pb_parallel_aruco.update(i / len(futures))
+            #     pb_parallel_aruco.show('Process 2 - aruco_detection')
 
     print("Zakończono detekcję ArUco.")
     return detection_results
