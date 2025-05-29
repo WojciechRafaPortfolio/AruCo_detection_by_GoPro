@@ -1,0 +1,1 @@
+Aby przyśpieszyć wykonywanie kodu całość filmu zostanie przeniesiona do pamięci RAM od razu, oznacza to, że program ten może nie działać prawidłowo jeżeli RAM nie jest znacząco większy od wielkości otwieranego pliku.
