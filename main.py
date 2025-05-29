@@ -17,6 +17,7 @@ from camera_transformation import CameraInternalParameters
 
 import time
 
+from parallel_aruco import run_parallel_aruco_detection
 from progress_bar import ProgressBar
 
 # video_path = 'big_files/100GOPRO/GX010018.MP4'
@@ -105,6 +106,9 @@ def main() -> int:
 
     coordinates_gps_manager =  camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
 
+    # Arucu detecion
+    detection_results = run_parallel_aruco_detection(all_frames, detector)
+
     progress_bar = ProgressBar()
 
     for frame_counter in range(len(all_frames)):
@@ -127,11 +131,8 @@ def main() -> int:
             last_pos_log_time = actual_time
             camera_pos_log_dict[actual_time] = camera_coordinats
 
-        # Arucu detecion
-        detect_markers_begin = time.perf_counter()
-        corners, ids, rejected = detector.detectMarkers(frame)
-        detect_markers_end = time.perf_counter()
-        detect_markers_time += detect_markers_end - detect_markers_begin
+        # Arucu detecion read
+        corners, ids = detection_results.get(frame_counter, (None, None))
 
         if ids is not None:
             # Draw detected
