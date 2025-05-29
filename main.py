@@ -55,6 +55,12 @@ aruco_object_points = np.array([
 
 
 def main() -> int:
+    main_loop_start_time = time.perf_counter()
+    detect_markers_time = 0
+    solve_pnp_time = 0
+    window_display_time = 0
+    progress_bar_time = 0
+
     is_video_file_exist = os.path.exists(video_path)
     if not is_video_file_exist:
         raise FileNotFoundError(f"Plik {video_path} nie istnieje. Sprawdź ścieżkę.")
@@ -78,21 +84,31 @@ def main() -> int:
     fps = cap.get(cv2.CAP_PROP_FPS)
     all_frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
-    coordinates_gps_manager =  camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
+    all_frames = []
+    frame_indices = []
+    cap = cv2.VideoCapture(video_path)
+    frame_idx = 0
 
-    main_loop_start_time = time.perf_counter()
-    detect_markers_time = 0
-    solve_pnp_time = 0
-    window_display_time = 0
-    progress_bar_time = 0
-
-    progress_bar = ProgressBar()
-
-    frame_counter = 0
+    pb_read_file = ProgressBar(bg_color=(250, 0, 0))
     while True:
         ret, frame = cap.read()
         if not ret:
-            break  # Koniec filmu
+            break
+        all_frames.append(frame)
+        frame_indices.append(frame_idx)
+        frame_idx += 1
+
+        pb_read_file.update(frame_idx / all_frame_count)
+        pb_read_file.show('Process 1 - read file')
+
+    cap.release()
+
+    coordinates_gps_manager =  camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
+
+    progress_bar = ProgressBar()
+
+    for frame_counter in range(len(all_frames)):
+        frame = all_frames[frame_counter]
 
         frame_counter += 1
         actual_time = frame_counter / fps
