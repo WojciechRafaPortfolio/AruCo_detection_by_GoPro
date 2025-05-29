@@ -8,9 +8,11 @@ import write_to_csv
 import os
 import warnings
 import pandas as pd
+import time
 
 from camera_transformation import CameraInternalParameters
 from parallel_aruco import detect_markers_batch
+from progress_bar import ProgressBar
 
 video_path = 'big_files/100GOPRO/GX010031.MP4'
 camera_name = "GoPro_11Black"
@@ -18,7 +20,7 @@ camera_name = "GoPro_11Black"
 marker_length = 100  # 100 mm, aruco size
 
 window_name = "Detekcja_kodow_ArUco"
-is_window_shown = True
+is_window_shown = False
 window_size = (900, 500)
 
 is_drone_position_log = True
@@ -57,11 +59,15 @@ def main() -> int:
     fps = cap.get(cv2.CAP_PROP_FPS)
     coordinates_gps_manager = camera_transformation.CoordinatesGPS(data_file_df, data_limit_df)
 
+    main_loop_start_time = time.perf_counter()
+    detect_markers_time = 0
+
     frame_counter = 0
-    frame_batch_size = 16
+    frame_batch_size = 240  # require around 35 GB of RAM
     pending_frames = []
     pending_times = []
 
+    main_pb = ProgressBar()
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -74,7 +80,10 @@ def main() -> int:
         pending_times.append(actual_time)
 
         if len(pending_frames) >= frame_batch_size:
+            detect_markers_begin = time.perf_counter()
             batch_results = detect_markers_batch(pending_frames, detector)
+            detect_markers_end = time.perf_counter()
+            detect_markers_time += (detect_markers_end - detect_markers_begin)
 
             for idx, (corners, ids, rejected) in enumerate(batch_results):
                 frame = pending_frames[idx]
@@ -135,17 +144,23 @@ def main() -> int:
                     resized_frame = cv2.resize(frame, window_size, interpolation=cv2.INTER_AREA)
                     cv2.imshow(window_name, resized_frame)
 
-                if (cv2.waitKey(1) & 0xFF == ord('q') or
-                        cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1):
-                    cap.release()
-                    cv2.destroyAllWindows()
-                    return 0
+                    if (cv2.waitKey(1) & 0xFF == ord('q') or
+                            cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1):
+                        cap.release()
+                        cv2.destroyAllWindows()
+                        return 0
 
             pending_frames.clear()
             pending_times.clear()
 
     cap.release()
     cv2.destroyAllWindows()
+
+    main_loop_stop_time = time.perf_counter()
+    main_loop_time = main_loop_stop_time - main_loop_start_time
+
+    print("cała pętla - {}, detect_markers {}".format(main_loop_time, detect_markers_time))
+    print("detect_markers {} %".format(100 * detect_markers_time / main_loop_time))
 
     detection_position_array: Dict[int, np.ndarray] = {
         key: np.array(value) for key, value in detection_position.items()
