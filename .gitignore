@@ -185,3 +185,9 @@ outcome_archive/*
 
 maps_output/*
 !maps_output/.gitkeep
+
+maps_output_archive/*
+!maps_output_archive/.gitkeep
+
+aruco_photo/*
+!aruco_photo/.gitkeep

@@ -20,6 +20,8 @@ lon_aruco_name = "Mediana dl. geo."
 
 is_map_displayed = True
 
+detection_threshold_nr = 3
+
 # Combine data for map center calculation
 all_coords = pd.concat([df_camera_pos[[lat_cam_name, lon_cam_name]], df_aruco_pos[[lat_aruco_name, lon_aruco_name]]])
 center = [df_camera_pos[lat_cam_name].mean(), df_camera_pos[lon_cam_name].mean()]
@@ -39,19 +41,22 @@ for _, row in df_camera_pos.iterrows():
     ).add_to(camera_pos_points)
 
 for _, row in df_aruco_pos.iterrows():
-    folium.Marker(
-        location=[row[lat_aruco_name], row[lon_aruco_name]],
-        popup=row.get('ArUco nr', ''),
-        icon=folium.Icon(color='red', icon='info-sign')
-    ).add_to(aruco_po_points)
+    nr_of_detection = row["Ilość detekcji"]
+    if nr_of_detection >= detection_threshold_nr:
+        folium.Marker(
+            location=[row[lat_aruco_name], row[lon_aruco_name]],
+            popup=row.get('ArUco nr', ''),
+            icon=folium.Icon(color='red', icon='info-sign')
+        ).add_to(aruco_po_points)
 
 # Add layer control to toggle groups
 folium.LayerControl().add_to(map_obj)
 
 # Save to HTML
-out_file_name = '../maps_output/map' + datetime.now().strftime('_%Y-%m-%d_%H-%M') + ".html"
+out_file_name = "../maps_output/map.html"
+out_file_name_archive = '../maps_output_archive/map' + datetime.now().strftime('_%Y-%m-%d_%H-%M') + ".html"
 map_obj.save(out_file_name)
-print("The grouped map has been saved as 'map_groups.html'")
+map_obj.save(out_file_name_archive)
 
 if is_map_displayed:
     try:  # Windows

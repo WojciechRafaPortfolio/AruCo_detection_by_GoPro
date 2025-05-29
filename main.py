@@ -14,13 +14,14 @@ from camera_transformation import CameraInternalParameters
 from parallel_aruco import detect_markers_batch
 from progress_bar import ProgressBar
 
-video_path = 'big_files/100GOPRO/GX010031.MP4'
+video_path = 'big_files/100GOPRO/GX010038.MP4'
 camera_name = "GoPro_11Black"
 
-marker_length = 100  # 100 mm, aruco size
+# marker_length = 100  # 100 mm, aruco size
+marker_length = 200  # 200 mm, aruco size, temporary us biger code TODO change to smaller
 
 window_name = "Detekcja_kodow_ArUco"
-is_window_shown = False
+is_window_shown = True
 window_size = (900, 500)
 
 is_drone_position_log = True
@@ -63,6 +64,8 @@ def main() -> int:
 
     main_loop_start_time = time.perf_counter()
     detect_markers_time = 0
+
+    already_detected = set()
 
     frame_counter = 0
     frame_batch_size = 240  # require around 35 GB of RAM
@@ -134,6 +137,14 @@ def main() -> int:
                               marker_world[1] - camera_pos[1], marker_world[2] - camera_pos[2], " mm")
 
                         print(f"Znacznik {ids[i][0]} -> Pozycja w świecie : {marker_world[0] / 1000} m {marker_world[1] / 1000} m {marker_world[2]/1000} m, koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°")
+
+                        if int(ids[i][0])  not in already_detected:
+                            already_detected.add(int(ids[i][0]))
+                            source_video_name = os.path.splitext(os.path.basename(video_path))[0]
+                            folder_name = "aruco_photo/" + source_video_name
+                            os.makedirs(folder_name, exist_ok=True)
+                            cv2.imwrite(folder_name + "/Frame_" + str(ids[i][0]) + ".png", frame)
+
 
                         if int(ids[i][0]) not in detection_position:
                             detection_position[int(ids[i][0])] = []
