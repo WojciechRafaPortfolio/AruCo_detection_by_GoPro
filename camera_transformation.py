@@ -39,12 +39,12 @@ class CoordinatesGPS:
 
 
     def coordinates_to_cartesian_mm(self, latitude, longitude):
-        return (latitude * (latitude - self.init_latitude),
-                longitude * (longitude - self.init_longitude))
+        return (self.convertion_ratio_longitude * (longitude - self.init_longitude),
+                self.convertion_ratio_latitude * (latitude - self.init_latitude))
 
     def cartesian_mm_to_coordinates(self, pos_x, pos_y):
-        return (pos_x / self.convertion_ratio_latitude + self.init_latitude,
-                pos_y / self.convertion_ratio_longitude + self.init_longitude)
+        return (pos_x / self.convertion_ratio_longitude + self.init_longitude,
+                pos_y / self.convertion_ratio_latitude + self.init_latitude)
 
 def quaternion_to_euler(quaterion): #made by chatgpt, wasn't verified
     (w, x, y, z) = quaterion

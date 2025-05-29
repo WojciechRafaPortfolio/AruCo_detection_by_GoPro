@@ -89,12 +89,13 @@ def main() -> int:
         frame_counter += 1
         actual_time = frame_counter / fps
 
-        camera_coordinats = (GPS_latitude.get_interpolation_to_time(actual_time)[1],
-                             GPS_longitude.get_interpolation_to_time(actual_time)[1])
+        camera_coordinats = (GPS_longitude.get_interpolation_to_time(actual_time)[1],
+                             GPS_latitude.get_interpolation_to_time(actual_time)[1])
 
         if is_drone_position_log and (actual_time - last_pos_log_time) > drone_position_log_frequency_s:
             last_pos_log_time = actual_time
             camera_pos_log_dict[actual_time] = camera_coordinats
+
 
         # Arucu detecion
         detect_markers_begin = time.perf_counter()
@@ -103,6 +104,9 @@ def main() -> int:
         detect_markers_time += detect_markers_end - detect_markers_begin
 
         if ids is not None:
+            # Draw detected
+            aruco.drawDetectedMarkers(frame, corners, ids)
+
             # to_remove_latitude = GPS_latitude.get_interpolation_to_time(actual_time)[1]
             # to_remove_longtitude = GPS_longitude.get_interpolation_to_time(actual_time)[1]
             camera_pos_x_y = coordinates_gps_manager.coordinates_to_cartesian_mm(
