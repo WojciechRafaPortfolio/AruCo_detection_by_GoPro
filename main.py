@@ -17,7 +17,8 @@ from camera_transformation import CameraInternalParameters
 
 # video_path = 'big_files/100GOPRO/GX010018.MP4'
 # video_path = 'big_files/100GOPRO/GX010010.MP4'
-video_path = 'big_files/100GOPRO/GX010030.MP4'
+# video_path = 'big_files/100GOPRO/GX010030.MP4'
+video_path = 'big_files/100GOPRO/GX010031.MP4'
 camera_name = "GoPro_11Black"
 
 marker_length = 100  # 100 mm, aruco size
@@ -82,8 +83,8 @@ def main() -> int:
         frame_counter += 1
         actual_time = frame_counter / fps
 
-        camera_coordinats = (GPS_latitude.get_interpolation_to_time(actual_time)[1],
-                             GPS_longitude.get_interpolation_to_time(actual_time)[1])
+        camera_coordinats = (GPS_longitude.get_interpolation_to_time(actual_time)[1],
+                             GPS_latitude.get_interpolation_to_time(actual_time)[1])
 
         if is_drone_position_log and (actual_time - last_pos_log_time) > drone_position_log_frequency_s:
             last_pos_log_time = actual_time

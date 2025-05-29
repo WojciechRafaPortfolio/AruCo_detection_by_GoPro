@@ -44,7 +44,7 @@ def create_csv_of_camera_pos(camera_pod: Dict[float, Tuple[float, float]], sourc
         writer.writerow(["Czas", "Szer. geo.", "Dl. geo."])
 
         for key_time, value_position in camera_pod.items():
-            (latitude, longitude) = value_position
+            (longitude, latitude) = value_position
             writer.writerow([key_time, latitude, longitude])
 
     source_video_name = os.path.splitext(os.path.basename(source_video_path))[0]

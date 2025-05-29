@@ -49,7 +49,7 @@ for _, row in df_aruco_pos.iterrows():
 folium.LayerControl().add_to(map_obj)
 
 # Save to HTML
-out_file_name = '../maps_output/map_' + datetime.now().strftime('_%Y-%m-%d_%H-%M') + ".html"
+out_file_name = '../maps_output/map' + datetime.now().strftime('_%Y-%m-%d_%H-%M') + ".html"
 map_obj.save(out_file_name)
 print("The grouped map has been saved as 'map_groups.html'")
 
@@ -57,7 +57,7 @@ if is_map_displayed:
     try: # should work on Windows
         os.startfile(out_file_name)
     except AttributeError:
-        try: # should work on MacOS and most linux versions
-            subprocess.call(['open', out_file_name])
+        try: # should work on linux versions
+            subprocess.call(['xdg-open', out_file_name])
         except:
             print('Could not open URL')
