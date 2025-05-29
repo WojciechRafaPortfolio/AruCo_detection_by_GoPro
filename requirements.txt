@@ -5,3 +5,4 @@ telemetry-parser    # it dosn't work with python 3.13, 3.12 is required
 openpyxl
 numpy
 folium  # needed to create maps
+tk # needed to compare file , on fedora use sudo dnf install python[python version]-tkinter
