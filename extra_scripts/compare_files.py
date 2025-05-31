@@ -98,13 +98,15 @@ def main() -> int:
 
     for key, values in base_dict.items():
         merged_dict[key] = (values, None, None)
+        del merged_dict[key][0]["ArUco nr"]
 
-    for key, values in base_dict.items():
+    for key, values in compare_dict.items():
         if key in merged_dict:
             (values_base, _, _) = merged_dict[key]
             merged_dict[key] = (values_base, values, None)
         else:
             merged_dict[key] = (None, values, None)
+        del merged_dict[key][1]["ArUco nr"]
 
     outcome_folder = "../outcome_compare_fille"
     file_name = "diff_" + base_file_name + "__" + compared_file_name
