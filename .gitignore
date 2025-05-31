@@ -191,3 +191,6 @@ maps_output_archive/*
 
 aruco_photo/*
 !aruco_photo/.gitkeep
+
+outcome_compare_fille/*
+!outcome_compare_fille/.gitkeep

@@ -6,6 +6,8 @@ import cv2.aruco as aruco
 def create_small_marker_detector() -> cv2.aruco.ArucoDetector:
     dictionary = aruco.getPredefinedDictionary(aruco.DICT_4X4_1000)
 
+    # TODO find optimal parameters
+
     parameters = aruco.DetectorParameters()
     parameters.adaptiveThreshWinSizeMin = 3
     parameters.adaptiveThreshWinSizeMax = 23

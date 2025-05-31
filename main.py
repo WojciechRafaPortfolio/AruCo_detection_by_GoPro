@@ -146,11 +146,10 @@ def main() -> int:
                         aruco_coordinates = coordinates_gps_manager.cartesian_mm_to_coordinates(
                             marker_world[0], marker_world[1])
 
-                        # print("Różnica w pozycji: ", marker_world[0] - camera_pos[0],
-                        #       marker_world[1] - camera_pos[1], marker_world[2] - camera_pos[2], " mm")
-
-                        # print(f"Znacznik {ids[i][0]} -> Pozycja w świecie : {marker_world[0] / 1000} m {marker_world[1] / 1000} m {marker_world[2]/1000} m, koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°")
-                        print(f"Znacznik {ids[i][0]} -> koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°, wysokość - ", (camera_height - marker_world[2])/1000 , "m")
+                        print("Różnica w pozycji: ", marker_world[0] - camera_pos[0],
+                              marker_world[1] - camera_pos[1], marker_world[2] - camera_pos[2], " mm")
+                        print(f"Znacznik {ids[i][0]} -> Pozycja w świecie : {marker_world[0] / 1000} m {marker_world[1] / 1000} m {marker_world[2]/1000} m, koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°")
+                        # print(f"Znacznik {ids[i][0]} -> koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°, wysokość - ", (camera_height - marker_world[2])/1000 , "m")
 
                         if int(ids[i][0])  not in already_detected:
                             already_detected.add(int(ids[i][0]))
