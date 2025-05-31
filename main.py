@@ -14,11 +14,12 @@ from camera_transformation import CameraInternalParameters
 from parallel_aruco import detect_markers_batch
 from progress_bar import ProgressBar
 
-video_path = 'big_files/100GOPRO/GX010038.MP4'
+# video_path = 'big_files/100GOPRO/GX010038.MP4'
+video_path = 'big_files/100GOPRO/GX010051.MP4'
 camera_name = "GoPro_11Black"
 
-# marker_length = 100  # 100 mm, aruco size
-marker_length = 200  # 200 mm, aruco size, temporary us biger code TODO change to smaller
+marker_length = 100  # 100 mm, aruco size
+# marker_length = 200  # 200 mm, aruco size, temporary us biger code TODO change to smaller
 
 window_name = "Detekcja_kodow_ArUco"
 is_window_shown = True
@@ -27,9 +28,9 @@ window_size = (900, 500)
 is_drone_position_log = True
 drone_position_log_frequency_s = 0.5
 
-aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
-parameters = aruco.DetectorParameters()
-detector = aruco.ArucoDetector(aruco_dict, parameters)
+# aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
+# parameters = aruco.DetectorParameters()
+# detector = aruco.ArucoDetector(aruco_dict, parameters)
 
 marker_half = marker_length / 2
 aruco_object_points = np.array([
@@ -68,9 +69,13 @@ def main() -> int:
     already_detected = set()
 
     frame_counter = 0
-    frame_batch_size = 240  # require around 35 GB of RAM
+    frame_batch_size = 180  # require around 30 GB of RAM
     pending_frames = []
     pending_times = []
+
+    is_init_camera_height_valid, init_height = GPS_height.get_interpolation_to_time(0.5)
+    if not is_init_camera_height_valid:
+        raise Exception("init camera height isn't correct")
 
     main_pb = ProgressBar()
     while True:
@@ -89,7 +94,7 @@ def main() -> int:
 
         if len(pending_frames) >= frame_batch_size:
             detect_markers_begin = time.perf_counter()
-            batch_results = detect_markers_batch(pending_frames, detector)
+            batch_results = detect_markers_batch(pending_frames)
             detect_markers_end = time.perf_counter()
             detect_markers_time += (detect_markers_end - detect_markers_begin)
 
@@ -97,9 +102,15 @@ def main() -> int:
                 frame = pending_frames[idx]
                 actual_time = pending_times[idx]
 
+                (is_longitude_correct, interpolated_longitude) =  GPS_longitude.get_interpolation_to_time(actual_time)
+                (is_latitude_correct, interpolated_latitude) =  GPS_latitude.get_interpolation_to_time(actual_time)
+
+                if not is_longitude_correct or not is_latitude_correct:
+                    continue
+
                 camera_coordinats = (
-                    GPS_longitude.get_interpolation_to_time(actual_time)[1],
-                    GPS_latitude.get_interpolation_to_time(actual_time)[1]
+                    interpolated_longitude,
+                    interpolated_latitude
                 )
 
                 if is_drone_position_log and (actual_time - last_pos_log_time) > drone_position_log_frequency_s:
@@ -111,10 +122,12 @@ def main() -> int:
 
                     camera_pos_x_y = coordinates_gps_manager.coordinates_to_cartesian_mm(
                         camera_coordinats[0], camera_coordinats[1])
+
+                    camera_height = GPS_height.get_interpolation_to_time(actual_time)[1] * 1000
                     camera_pos = (
                         camera_pos_x_y[0],
                         camera_pos_x_y[1],
-                        GPS_height.get_interpolation_to_time(actual_time)[1] * 1000
+                        camera_height
                     )
 
                     camera_rot = metadata.get_closed_rotation(actual_time, rotation)
@@ -133,10 +146,11 @@ def main() -> int:
                         aruco_coordinates = coordinates_gps_manager.cartesian_mm_to_coordinates(
                             marker_world[0], marker_world[1])
 
-                        print("Różnica w pozycji: ", marker_world[0] - camera_pos[0],
-                              marker_world[1] - camera_pos[1], marker_world[2] - camera_pos[2], " mm")
+                        # print("Różnica w pozycji: ", marker_world[0] - camera_pos[0],
+                        #       marker_world[1] - camera_pos[1], marker_world[2] - camera_pos[2], " mm")
 
-                        print(f"Znacznik {ids[i][0]} -> Pozycja w świecie : {marker_world[0] / 1000} m {marker_world[1] / 1000} m {marker_world[2]/1000} m, koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°")
+                        # print(f"Znacznik {ids[i][0]} -> Pozycja w świecie : {marker_world[0] / 1000} m {marker_world[1] / 1000} m {marker_world[2]/1000} m, koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°")
+                        print(f"Znacznik {ids[i][0]} -> koordynaty : {aruco_coordinates[0]}° {aruco_coordinates[1]}°, wysokość - ", (camera_height - marker_world[2])/1000 , "m")
 
                         if int(ids[i][0])  not in already_detected:
                             already_detected.add(int(ids[i][0]))
