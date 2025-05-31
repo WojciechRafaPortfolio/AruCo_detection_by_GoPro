@@ -180,8 +180,11 @@ pyrightconfig.json
 big_files/*
 !big_files/.gitkeep
 
-outcome_archive/*
-!outcome_archive/.gitkeep
+outcome_archive_aruco_pos/*
+!outcome_archive_aruco_pos/.gitkeep
+
+outcome_archive_camera_pos/*
+!outcome_archive_camera_pos/.gitkeep
 
 maps_output/*
 !maps_output/.gitkeep

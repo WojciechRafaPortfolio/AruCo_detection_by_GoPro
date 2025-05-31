@@ -30,7 +30,7 @@ def create_csv_of_aruco_pos(data: Dict, source_video_path: str):
         print("Dane zostaly zapisane do pliku CSV: ", file_name + ".csv")
 
     source_video_name = os.path.splitext(os.path.basename(source_video_path))[0]
-    outcome_path_archive = "outcome_archive/" + file_name + "_" + source_video_name + datetime.now().strftime('_%Y-%m-%d_%H-%M') +".csv"
+    outcome_path_archive = "outcome_archive_aruco_pos/" + file_name + "_" + source_video_name + datetime.now().strftime('_%Y-%m-%d_%H-%M') +".csv"
     shutil.copy2(outcome_path, outcome_path_archive)
 
 def create_csv_of_camera_pos(camera_pod: Dict[float, Tuple[float, float]], source_video_path: str):
@@ -48,5 +48,5 @@ def create_csv_of_camera_pos(camera_pod: Dict[float, Tuple[float, float]], sourc
             writer.writerow([key_time, latitude, longitude])
 
     source_video_name = os.path.splitext(os.path.basename(source_video_path))[0]
-    outcome_path_archive = "outcome_archive/" + file_name + source_video_name + "_" + datetime.now().strftime('_%Y-%m-%d_%H-%M') +".csv"
+    outcome_path_archive = "outcome_archive_camera_pos/" + file_name + source_video_name + "_" + datetime.now().strftime('_%Y-%m-%d_%H-%M') +".csv"
     shutil.copy2(outcome_path, outcome_path_archive)

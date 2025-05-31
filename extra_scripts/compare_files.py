@@ -63,7 +63,7 @@ def main() -> int:
     root.withdraw()
 
     base_file_path = filedialog.askopenfilename(
-        initialdir="../outcome_archive",
+        initialdir="../outcome_archive_aruco_pos",
         title="Wybierz bazowy plik CSV",
         filetypes=[("CSV files", "*.csv")]
     )
@@ -77,7 +77,7 @@ def main() -> int:
     base_file_name = os.path.splitext(os.path.basename(base_file_path))[0]
 
     compared_file_path = filedialog.askopenfilename(
-        initialdir= "../outcome_archive",
+        initialdir= "../outcome_archive_aruco_pos",
         title="Wybierz porównywany plik CSV",
         filetypes=[("CSV files", "*.csv")]
     )
