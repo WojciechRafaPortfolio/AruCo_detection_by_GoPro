@@ -4,6 +4,9 @@ from tkinter import filedialog
 import csv
 from typing import Union, Dict, Tuple
 
+from geopy.distance import distance
+
+
 def csv_to_dict(path, key_column):
     result = {}
     with open(path, mode='r', encoding='utf-8') as file:
@@ -51,6 +54,9 @@ def save_flattened_nested_dict_to_csv(data, filename, slot_prefixes=None):
                     value = inner_dict.get(key) if inner_dict and key in inner_dict else ''
                     row.append(value)
             writer.writerow(row)
+
+detection_threshold = 20
+distance_threshold = 500 # mm
 
 def main() -> int:
     root = tk.Tk()
@@ -107,6 +113,62 @@ def main() -> int:
         else:
             merged_dict[key] = (None, values, None)
         del merged_dict[key][1]["ArUco nr"]
+
+    for aruco_id in merged_dict.keys():
+        diff_parameters = dict()
+        local_base_dict = merged_dict[aruco_id][0]
+        local_compare_dict = merged_dict[aruco_id][1]
+
+        diff_parameters["detected_by_both"] = int(local_base_dict is not None and local_compare_dict is not None)
+
+        if diff_parameters["detected_by_both"] == 0:
+            diff_parameters["Srednia x"] = ""
+            diff_parameters["Srednia y"] = ""
+            diff_parameters["Srednia z"] = ""
+            diff_parameters["Srednia szer.geo."] = ""
+            diff_parameters["Srednia dl.geo."] = ""
+            diff_parameters["Mediana x"] = ""
+            diff_parameters["Mediana y"] = ""
+            diff_parameters["Mediana z"] = ""
+            diff_parameters["Mediana szer.geo."] = ""
+            diff_parameters["Mediana dl.geo."] = ""
+
+            if local_base_dict is not None:
+                not_none_dict = local_base_dict
+            else:
+                not_none_dict = local_base_dict
+            diff_parameters["Wszystkie detekcje"] = not_none_dict["Ilość detekcji"]
+            diff_parameters["Prog detekcji"] = diff_parameters["Wszystkie detekcje"] > detection_threshold
+            diff_parameters["Odleglosc"] = ""
+            diff_parameters["Prog roznicy odleglosci"] = ""
+
+        else:
+            diff_parameters["Srednia x"] = local_compare_dict["Srednia x"]  - local_base_dict["Srednia x"]
+            diff_parameters["Srednia y"] = local_compare_dict["Srednia y"]  - local_base_dict["Srednia y"]
+            diff_parameters["Srednia z"] = local_compare_dict["Srednia z"]  - local_base_dict["Srednia z"]
+            diff_parameters["Srednia szer.geo."] = local_compare_dict["Srednia szer.geo."]  - local_base_dict["Srednia szer.geo."]
+            diff_parameters["Srednia dl.geo."] = local_compare_dict["Srednia dl.geo."]  - local_base_dict["Srednia dl.geo."]
+            diff_parameters["Mediana x"] = local_compare_dict["Mediana x"]  - local_base_dict["Mediana x"]
+            diff_parameters["Mediana y"] = local_compare_dict["Mediana y"]  - local_base_dict["Mediana y"]
+            diff_parameters["Mediana z"] = local_compare_dict["Mediana z"]  - local_base_dict["Mediana z"]
+            diff_parameters["Mediana szer.geo."] = local_compare_dict["Mediana szer.geo."]  - local_base_dict["Mediana szer.geo."]
+            diff_parameters["Mediana dl.geo."] = local_compare_dict["Mediana dl.geo."]  - local_base_dict["Mediana dl.geo."]
+
+            diff_parameters["Wszystkie detekcje"] = local_compare_dict["Ilość detekcji"] + local_base_dict["Srednia x"]
+            diff_parameters["Prog detekcji"] = diff_parameters["Wszystkie detekcje"] > detection_threshold
+
+            diff_parameters["Odleglosc"] = (diff_parameters["Mediana x"] ** 2 + diff_parameters["Mediana y"] ** 2) ** 0.5
+            diff_parameters["Prog roznicy odleglosci"] = int(diff_parameters["Odleglosc"] > distance_threshold)
+        # "Srednia x"
+        # "Srednia y"
+        # "Srednia z"
+        # "Srednia szer.geo."
+        # "Srednia dl.geo."
+        # "Mediana x"
+        # "Mediana y"
+        # "Mediana z"
+        # "Mediana szer.geo. "
+        # "Mediana dl.geo."
 
     outcome_folder = "../outcome_compare_fille"
     file_name = "diff_" + base_file_name + "__" + compared_file_name
