@@ -125,40 +125,42 @@ def main() -> int:
             diff_parameters["Srednia x"] = ""
             diff_parameters["Srednia y"] = ""
             diff_parameters["Srednia z"] = ""
-            diff_parameters["Srednia szer.geo."] = ""
-            diff_parameters["Srednia dl.geo."] = ""
+            diff_parameters["Srednia szer. geo."] = ""
+            diff_parameters["Srednia dl. geo."] = ""
             diff_parameters["Mediana x"] = ""
             diff_parameters["Mediana y"] = ""
             diff_parameters["Mediana z"] = ""
-            diff_parameters["Mediana szer.geo."] = ""
-            diff_parameters["Mediana dl.geo."] = ""
+            diff_parameters["Mediana szer. geo."] = ""
+            diff_parameters["Mediana dl. geo."] = ""
 
             if local_base_dict is not None:
                 not_none_dict = local_base_dict
             else:
                 not_none_dict = local_base_dict
             diff_parameters["Wszystkie detekcje"] = not_none_dict["Ilość detekcji"]
-            diff_parameters["Prog detekcji"] = diff_parameters["Wszystkie detekcje"] > detection_threshold
+            diff_parameters["Prog detekcji"] = int(int(diff_parameters["Wszystkie detekcje"]) > detection_threshold)
             diff_parameters["Odleglosc"] = ""
-            diff_parameters["Prog roznicy odleglosci"] = ""
+            diff_parameters["Prog roznicy odleglosci"] = 0
 
         else:
-            diff_parameters["Srednia x"] = local_compare_dict["Srednia x"]  - local_base_dict["Srednia x"]
-            diff_parameters["Srednia y"] = local_compare_dict["Srednia y"]  - local_base_dict["Srednia y"]
-            diff_parameters["Srednia z"] = local_compare_dict["Srednia z"]  - local_base_dict["Srednia z"]
-            diff_parameters["Srednia szer.geo."] = local_compare_dict["Srednia szer.geo."]  - local_base_dict["Srednia szer.geo."]
-            diff_parameters["Srednia dl.geo."] = local_compare_dict["Srednia dl.geo."]  - local_base_dict["Srednia dl.geo."]
-            diff_parameters["Mediana x"] = local_compare_dict["Mediana x"]  - local_base_dict["Mediana x"]
-            diff_parameters["Mediana y"] = local_compare_dict["Mediana y"]  - local_base_dict["Mediana y"]
-            diff_parameters["Mediana z"] = local_compare_dict["Mediana z"]  - local_base_dict["Mediana z"]
-            diff_parameters["Mediana szer.geo."] = local_compare_dict["Mediana szer.geo."]  - local_base_dict["Mediana szer.geo."]
-            diff_parameters["Mediana dl.geo."] = local_compare_dict["Mediana dl.geo."]  - local_base_dict["Mediana dl.geo."]
+            diff_parameters["Srednia x"] = float(local_compare_dict["Srednia x"])  - float(local_base_dict["Srednia x"])
+            diff_parameters["Srednia y"] = float(local_compare_dict["Srednia y"])  - float(local_base_dict["Srednia y"])
+            diff_parameters["Srednia z"] = float(local_compare_dict["Srednia z"])  - float(local_base_dict["Srednia z"])
+            diff_parameters["Srednia szer. geo."] = float(local_compare_dict["Srednia szer. geo."])  - float(local_base_dict["Srednia szer. geo."])
+            diff_parameters["Srednia dl. geo."] = float(local_compare_dict["Srednia dl. geo."])  - float(local_base_dict["Srednia dl. geo."])
+            diff_parameters["Mediana x"] = float(local_compare_dict["Mediana x"])  - float(local_base_dict["Mediana x"])
+            diff_parameters["Mediana y"] = float(local_compare_dict["Mediana y"])  - float(local_base_dict["Mediana y"])
+            diff_parameters["Mediana z"] = float(local_compare_dict["Mediana z"])  - float(local_base_dict["Mediana z"])
+            diff_parameters["Mediana szer. geo."] = float(local_compare_dict["Mediana szer. geo."])  - float(local_base_dict["Mediana szer. geo."])
+            diff_parameters["Mediana dl. geo."] = float(local_compare_dict["Mediana dl. geo."])  - float(local_base_dict["Mediana dl. geo."])
 
-            diff_parameters["Wszystkie detekcje"] = local_compare_dict["Ilość detekcji"] + local_base_dict["Srednia x"]
-            diff_parameters["Prog detekcji"] = diff_parameters["Wszystkie detekcje"] > detection_threshold
+            diff_parameters["Wszystkie detekcje"] = int(local_compare_dict["Ilość detekcji"]) + int(local_base_dict["Ilość detekcji"])
+            diff_parameters["Prog detekcji"] = int(int(diff_parameters["Wszystkie detekcje"]) > detection_threshold)
 
-            diff_parameters["Odleglosc"] = (diff_parameters["Mediana x"] ** 2 + diff_parameters["Mediana y"] ** 2) ** 0.5
-            diff_parameters["Prog roznicy odleglosci"] = int(diff_parameters["Odleglosc"] > distance_threshold)
+            diff_parameters["Odleglosc"] = (float(diff_parameters["Mediana x"]) ** 2 + float(diff_parameters["Mediana y"]) ** 2) ** 0.5
+            diff_parameters["Prog roznicy odleglosci"] = int(float(diff_parameters["Odleglosc"]) > distance_threshold)
+
+        merged_dict[aruco_id] = (local_base_dict, local_compare_dict, diff_parameters)
         # "Srednia x"
         # "Srednia y"
         # "Srednia z"
@@ -169,6 +171,7 @@ def main() -> int:
         # "Mediana z"
         # "Mediana szer.geo. "
         # "Mediana dl.geo."
+
 
     outcome_folder = "../outcome_compare_fille"
     file_name = "diff_" + base_file_name + "__" + compared_file_name
