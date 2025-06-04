@@ -48,6 +48,12 @@ def main() -> int:
     data_limit_df = pd.read_csv("Data_limits.csv", index_col=0)
     cam_inter_param = CameraInternalParameters(camera_name)
 
+    # Video processing configuration
+    frame_step = 5            # Process every n-th frame (e.g., every 5th frame)
+    start_limit_s = 10.0      # Skip frames before 10 seconds
+    stop_limit_s = -1         # -1 means no upper time limit
+
+
     rotation, GPS_latitude, GPS_longitude, GPS_height = metadata.read_telemetry(video_path, data_limit_df)
 
     detection_position: Dict[int, List[Tuple[float, float, float, float, float]]] = {}
@@ -84,7 +90,17 @@ def main() -> int:
             break
 
         frame_counter += 1
+
+        # Skip frames according to frame_step
+        if frame_counter % frame_step != 0:
+            continue
+
         actual_time = frame_counter / fps
+
+        # Skip frames before/after configured time limits
+        if (start_limit_s != -1 and actual_time < start_limit_s) or (stop_limit_s != -1 and actual_time > stop_limit_s):
+            continue
+
 
         main_pb.update(frame_counter / all_frame_count)
         main_pb.show('Main loop')

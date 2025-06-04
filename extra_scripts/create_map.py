@@ -20,7 +20,7 @@ lon_aruco_name = "Mediana dl. geo."
 
 is_map_displayed = True
 
-detection_threshold_nr = 3
+detection_threshold_nr = 30
 
 # Combine data for map center calculation
 all_coords = pd.concat([df_camera_pos[[lat_cam_name, lon_cam_name]], df_aruco_pos[[lat_aruco_name, lon_aruco_name]]])
