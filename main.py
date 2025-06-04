@@ -91,8 +91,11 @@ def main() -> int:
         frame_counter += 1
 
         read_frame_begin = time.perf_counter()
-        # Skip frames according to frame_step
-        if frame_counter % frame_step == 0:
+
+        actual_time = frame_counter / fps
+        # Skip frames according to frame_step and first and last frames miss
+        is_frame_miss = (start_limit_s != -1 and actual_time < start_limit_s) or (stop_limit_s != -1 and actual_time > stop_limit_s)
+        if frame_counter % frame_step == 0 and not is_frame_miss:
             ret, frame = cap.read()
             if not ret:
                 break
@@ -102,13 +105,6 @@ def main() -> int:
 
         read_frame_end = time.perf_counter()
         read_frame_time += (read_frame_end - read_frame_begin)
-
-        actual_time = frame_counter / fps
-
-        # Skip frames before/after configured time limits
-        if (start_limit_s != -1 and actual_time < start_limit_s) or (stop_limit_s != -1 and actual_time > stop_limit_s):
-            continue
-
 
         main_pb.update(frame_counter / all_frame_count)
         main_pb.show('Main loop')
