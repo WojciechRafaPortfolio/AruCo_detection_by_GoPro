@@ -9,23 +9,36 @@ def create_small_marker_detector() -> cv2.aruco.ArucoDetector:
     # TODO find optimal parameters
 
     parameters = aruco.DetectorParameters()
-    parameters.adaptiveThreshWinSizeMin = 3
-    parameters.adaptiveThreshWinSizeMax = 23
-    parameters.adaptiveThreshWinSizeStep = 5
-    parameters.adaptiveThreshConstant = 7
 
-    parameters.minMarkerPerimeterRate = 0.01
-    parameters.maxMarkerPerimeterRate = 4.0
-    parameters.polygonalApproxAccuracyRate = 0.03
+    # Adaptive thresholding window parameters for binarization
+    parameters.adaptiveThreshWinSizeMin = 3  # Minimum window size for adaptive thresholding
+    parameters.adaptiveThreshWinSizeMax = 23  # Maximum window size for adaptive thresholding
+    parameters.adaptiveThreshWinSizeStep = 5  # Step size between window sizes
+    parameters.adaptiveThreshConstant = 7  # Constant subtracted from the mean in adaptive thresholding
+
+    # Marker size filtering based on perimeter
+    parameters.minMarkerPerimeterRate = 0.02  # Minimum marker perimeter relative to image size
+    parameters.maxMarkerPerimeterRate = 4.0  # Maximum marker perimeter relative to image size
+
+    # Accuracy of polygonal approximation of the marker contour
+    parameters.polygonalApproxAccuracyRate = 0.03  # Smaller values = tighter fit
+
+    # Minimum distance from marker to image border (in pixels)
     parameters.minDistanceToBorder = 3
-    parameters.minCornerDistanceRate = 0.05
 
-    parameters.cornerRefinementMethod = aruco.CORNER_REFINE_SUBPIX
-    parameters.cornerRefinementWinSize = 5
-    parameters.cornerRefinementMaxIterations = 30
-    parameters.cornerRefinementMinAccuracy = 0.1
+    # Minimum normalized distance between corners of detected markers
+    parameters.minCornerDistanceRate = 0.05  # Helps prevent detecting overlapping or very close markers
 
-    parameters.errorCorrectionRate = 0.6
+    # Corner refinement using sub-pixel accuracy
+    parameters.cornerRefinementMethod = aruco.CORNER_REFINE_SUBPIX  # Use sub-pixel refinement
+    parameters.cornerRefinementWinSize = 5  # Window size for corner refinement
+    parameters.cornerRefinementMaxIterations = 30  # Maximum iterations for corner refinement
+    parameters.cornerRefinementMinAccuracy = 0.1  # Stop if corner position changes less than this
+
+    # Error correction parameter
+    parameters.errorCorrectionRate = 0.4  # Higher values tolerate more bit errors in marker IDs
+
+    parameters = aruco.DetectorParameters()
 
     return aruco.ArucoDetector(dictionary, parameters)
 

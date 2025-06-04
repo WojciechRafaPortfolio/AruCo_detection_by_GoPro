@@ -26,7 +26,9 @@ is_window_shown = True
 window_size = (900, 500)
 
 is_drone_position_log = True
-drone_position_log_frequency_s = 0.5
+drone_position_log_frequency_s = 2
+
+frame_batch_size = 180  # require around 20 GB of RAM
 
 # aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
 # parameters = aruco.DetectorParameters()
@@ -71,11 +73,12 @@ def main() -> int:
 
     main_loop_start_time = time.perf_counter()
     detect_markers_time = 0
+    read_frame_time = 0
+    show_window_time = 0
 
     already_detected = set()
 
     frame_counter = 0
-    frame_batch_size = 180  # require around 30 GB of RAM
     pending_frames = []
     pending_times = []
 
@@ -85,15 +88,20 @@ def main() -> int:
 
     main_pb = ProgressBar()
     while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
         frame_counter += 1
 
+        read_frame_begin = time.perf_counter()
         # Skip frames according to frame_step
-        if frame_counter % frame_step != 0:
+        if frame_counter % frame_step == 0:
+            ret, frame = cap.read()
+            if not ret:
+                break
+        else:
+            cap.grab()
             continue
+
+        read_frame_end = time.perf_counter()
+        read_frame_time += (read_frame_end - read_frame_begin)
 
         actual_time = frame_counter / fps
 
@@ -185,6 +193,7 @@ def main() -> int:
                             aruco_coordinates[0],
                             aruco_coordinates[1]))
 
+                show_window_begin = time.perf_counter()
                 if is_window_shown:
                     resized_frame = cv2.resize(frame, window_size, interpolation=cv2.INTER_AREA)
                     cv2.imshow(window_name, resized_frame)
@@ -194,6 +203,8 @@ def main() -> int:
                         cap.release()
                         cv2.destroyAllWindows()
                         return 0
+                show_window_end = time.perf_counter()
+                show_window_time += show_window_end - show_window_begin
 
             pending_frames.clear()
             pending_times.clear()
@@ -204,8 +215,13 @@ def main() -> int:
     main_loop_stop_time = time.perf_counter()
     main_loop_time = main_loop_stop_time - main_loop_start_time
 
-    print("cała pętla - {}, detect_markers {}".format(main_loop_time, detect_markers_time))
-    print("detect_markers {} %".format(100 * detect_markers_time / main_loop_time))
+    print("cała pętla - {}, detect_markers {}, read_frame {}, show window".format(main_loop_time,
+                                                                                  detect_markers_time,
+                                                                                  read_frame_time,
+                                                                                  show_window_time))
+    print("detect_markers {} %, read_frame {} %, show_window {} %".format(100 * detect_markers_time / main_loop_time,
+                                                                          100 * read_frame_time / main_loop_time,
+                                                                          100 * show_window_time / main_loop_time))
 
     detection_position_array: Dict[int, np.ndarray] = {
         key: np.array(value) for key, value in detection_position.items()
