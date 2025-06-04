@@ -9,26 +9,24 @@ import os
 import warnings
 import pandas as pd
 import time
+from tkinter import filedialog
 
 from camera_transformation import CameraInternalParameters
 from parallel_aruco import detect_markers_batch
 from progress_bar import ProgressBar
 
-# video_path = 'big_files/100GOPRO/GX010038.MP4'
-video_path = 'big_files/100GOPRO/GX010051.MP4'
+# video_path = 'big_files/100GOPRO/GX010051.MP4'
+
+video_path = filedialog.askopenfilename(
+    title="Wybierz analizowane video",
+    filetypes=[("Film MP4 z GoPro", "*.MP4")]
+)
+
 camera_name = "GoPro_11Black"
 
 marker_length = 100  # 100 mm, aruco size
-# marker_length = 200  # 200 mm, aruco size, temporary us biger code TODO change to smaller
 
-window_name = "Detekcja_kodow_ArUco"
-is_window_shown = True
-window_size = (900, 500)
 
-is_drone_position_log = True
-drone_position_log_frequency_s = 2
-
-frame_batch_size = 180  # require around 20 GB of RAM
 
 # aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
 # parameters = aruco.DetectorParameters()
@@ -50,10 +48,27 @@ def main() -> int:
     data_limit_df = pd.read_csv("Data_limits.csv", index_col=0)
     cam_inter_param = CameraInternalParameters(camera_name)
 
+    window_name = "Detekcja_kodow_ArUco"
+
+    if int(data_file_df.loc[data_file_df["name"] == "is_window_shown", "value"].values[0]) == 1:
+        is_window_shown = True
+    else:
+        is_window_shown = False
+
+    window_size = (900, 500)
+
+    if int(data_file_df.loc[data_file_df["name"] == "is_drone_position_log", "value"].values[0]) == 1:
+        is_drone_position_log = True
+    else:
+        is_drone_position_log = False
+    drone_position_log_frequency_s = float(data_file_df.loc[data_file_df["name"] == "drone_position_log_frequency_s", "value"].values[0])
+
+    frame_batch_size = int(data_file_df.loc[data_file_df["name"] == "frame_batch_size", "value"].values[0])
+
     # Video processing configuration
-    frame_step = 5            # Process every n-th frame (e.g., every 5th frame)
-    start_limit_s = 10.0      # Skip frames before 10 seconds
-    stop_limit_s = -1         # -1 means no upper time limit
+    frame_step = frame_batch_size = int(data_file_df.loc[data_file_df["name"] == "frame_step", "value"].values[0])            # Process every n-th frame (e.g., every 5th frame)
+    start_limit_s = float(data_file_df.loc[data_file_df["name"] == "start_limit_s", "value"].values[0])      # Skip frames before 10 seconds
+    stop_limit_s = float(data_file_df.loc[data_file_df["name"] == "stop_limit_s", "value"].values[0])          # -1 means no upper time limit
 
 
     rotation, GPS_latitude, GPS_longitude, GPS_height = metadata.read_telemetry(video_path, data_limit_df)

@@ -1,3 +1,10 @@
 id,name,value
 1,init_latitude,50.067778
 2,init_longitude,19.909389
+3,is_window_shown,1
+4,is_drone_position_log,1
+5,frame_batch_size,50
+6,frame_step,5
+7,start_limit_s,10
+8,stop_limit_s,-1
+9,drone_position_log_frequency_s,1
